@@ -89,27 +89,27 @@
   // Prestations, regroupées comme sur les grands portails ; ajustements indicatifs de la valeur en l'état
   const APPART = t => t === 'appartement' || t === 'studio';
   const PRESTA = [
-    { g: 'Vue et situation', id: 'vue_mer', label: 'Vue mer ou lagon', up: 0.07 },
-    { g: 'Vue et situation', id: 'vue_degagee', label: 'Vue dégagée', up: 0.02 },
-    { g: 'Vue et situation', id: 'plage', label: 'Plage à pied', up: 0.03 },
-    { g: 'Piscine et bien-être', id: 'piscine', label: 'Piscine privée', up: 0.05 },
-    { g: 'Piscine et bien-être', id: 'piscine_res', label: 'Piscine de la résidence', up: 0.02, only: APPART },
-    { g: 'Piscine et bien-être', id: 'spa', label: 'Spa ou jacuzzi', up: 0.015 },
-    { g: 'Piscine et bien-être', id: 'pool_house', label: 'Pool house ou faré', up: 0.015, only: t => !APPART(t) },
-    { g: 'Stationnement', id: 'garage', label: 'Garage ou box fermé', up: 0.03 },
-    { g: 'Stationnement', id: 'parking_secu', label: 'Parking sécurisé', up: 0.02 },
-    { g: 'Stationnement', id: 'parking', label: 'Place de parking', up: 0.015 },
-    { g: 'Stationnement', id: 'carport', label: 'Carport', up: 0.01, only: t => !APPART(t) },
-    { g: 'Sécurité et accès', id: 'securise', label: 'Résidence sécurisée ou gardien', up: 0.02 },
-    { g: 'Sécurité et accès', id: 'ascenseur', label: 'Ascenseur', up: 0.01, only: APPART },
-    { g: 'Sécurité et accès', id: 'alarme', label: 'Alarme ou vidéosurveillance', up: 0.005 },
-    { g: 'Confort et annexes', id: 'dependance', label: 'Studio ou logement indépendant', up: 0.06, only: t => !APPART(t) },
-    { g: 'Confort et annexes', id: 'solaire', label: 'Chauffe-eau ou panneaux solaires', up: 0.01 },
-    { g: 'Confort et annexes', id: 'buanderie', label: 'Buanderie ou cellier', up: 0.005 },
-    { g: 'Confort et annexes', id: 'dressing', label: 'Dressing', up: 0.005 },
-    { g: 'Confort et annexes', id: 'cave', label: 'Cave ou local de rangement', up: 0.005 }
+    { g: 'Vue et situation', id: 'vue_mer', label: 'Vue mer ou lagon', up: 0.05 },
+    { g: 'Vue et situation', id: 'vue_degagee', label: 'Vue dégagée', up: 0.015 },
+    { g: 'Vue et situation', id: 'plage', label: 'Plage à pied', up: 0.02 },
+    { g: 'Piscine et bien-être', id: 'piscine', label: 'Piscine privée', up: 0.04 },
+    { g: 'Piscine et bien-être', id: 'piscine_res', label: 'Piscine de la résidence', up: 0.01, only: APPART },
+    { g: 'Piscine et bien-être', id: 'spa', label: 'Spa ou jacuzzi', up: 0.005 },
+    { g: 'Piscine et bien-être', id: 'pool_house', label: 'Pool house ou faré', up: 0.01, only: t => !APPART(t) },
+    { g: 'Stationnement', id: 'garage', label: 'Garage ou box fermé', up: 0.025 },
+    { g: 'Stationnement', id: 'parking_secu', label: 'Parking sécurisé', up: 0.015 },
+    { g: 'Stationnement', id: 'parking', label: 'Place de parking', up: 0.01 },
+    { g: 'Stationnement', id: 'carport', label: 'Carport', up: 0.005, only: t => !APPART(t) },
+    { g: 'Sécurité et accès', id: 'securise', label: 'Résidence sécurisée ou gardien', up: 0.01 },
+    { g: 'Sécurité et accès', id: 'ascenseur', label: 'Ascenseur', up: 0, only: APPART },
+    { g: 'Sécurité et accès', id: 'alarme', label: 'Alarme ou vidéosurveillance', up: 0 },
+    { g: 'Confort et annexes', id: 'dependance', label: 'Studio ou logement indépendant', up: 0.05, only: t => !APPART(t) },
+    { g: 'Confort et annexes', id: 'solaire', label: 'Chauffe-eau ou panneaux solaires', up: 0 },
+    { g: 'Confort et annexes', id: 'buanderie', label: 'Buanderie ou cellier', up: 0 },
+    { g: 'Confort et annexes', id: 'dressing', label: 'Dressing', up: 0 },
+    { g: 'Confort et annexes', id: 'cave', label: 'Cave ou local de rangement', up: 0 }
   ];
-  const PRESTA_MAX = 0.25; // plafond : au-delà, le bien sort du marché de référence du secteur
+  const PRESTA_MAX = 0.12; // plafond prudent : au-delà, les acheteurs du secteur ne suivent plus (marché en baisse)
   // Extérieurs en surface pondérée (usage des professionnels), sans double compte :
   // - terrasse ou balcon : 30 % du prix au m² en appartement, 15 % en maison (souvent déjà dans le prix du secteur) ;
   // - maison ou villa : le prix au m² du secteur inclut un terrain courant (~600 m²) ; seul le surplus compte (3 %) ;
