@@ -698,6 +698,21 @@ input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;ba
   #panel-notaire .artisan-tab{flex:1 1 auto}
   #panel-notaire :has(> #not-tab-dossiers){flex-wrap:wrap;overflow:visible}
 }
+/* Film de visite à partir d'une vidéo (js/film-video.js) */
+.fv-tabs{max-width:420px;margin:0 0 16px}
+.fv-g{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start}
+.fv-cap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:240px;border:2px dashed #9FD8D2;border-radius:18px;background:linear-gradient(180deg,var(--lagoon-pale),#fff);cursor:pointer;text-align:center;padding:20px}
+.fv-cap:hover{border-color:var(--gold)}.fv-cap b{font-size:22px;color:var(--ocean)}.fv-cap small{font-size:15px;color:var(--mid)}
+.fv-ic{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--accent);color:#fff;font-size:30px;box-shadow:0 0 0 8px rgba(232,112,79,.18)}
+.fv-tips{margin:14px 0 0;padding-left:20px;display:grid;gap:6px;font-size:15.5px}
+.fv-vid{width:100%;max-height:62vh;border-radius:14px;background:#000}
+.fv-ok{font-size:14.5px;color:var(--green);margin:10px 0 0}.fv-ok .lp-link{color:var(--red);padding:0;font-weight:600}
+.fv-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.fv-msg{font-size:14.5px;margin:10px 0 0}
+.fv-p{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}.fv-p small{color:var(--mid)}.fv-p .lp-link{padding:0;color:var(--red)}
+.fv-bar{height:10px;background:var(--warm);border-radius:99px;overflow:hidden;margin:8px 0}.fv-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--lagoon));transition:width .3s}
+.fv-g select{width:100%;padding:9px;border:1.5px solid var(--line-strong);border-radius:9px;font:inherit;background:#fff}
+.fv-fiche{margin:0 0 16px}.fv-fiche .fv-h{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mid);margin-bottom:6px}.fv-fiche video{width:100%;border-radius:14px;background:#000;max-height:60vh}
+@media(max-width:900px){.fv-g{grid-template-columns:1fr}}
 /* Visite 3D (js/visite3d.js, visite3d.html) */
 .v3d-box{margin:0 0 16px}
 .v3d-go{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:14px;padding:14px 16px;cursor:pointer;color:#fff;font:inherit;background:linear-gradient(110deg,#0B3954,#0A7A84 55%,#35C3BC);box-shadow:0 8px 24px rgba(10,122,132,.25)}
@@ -9841,7 +9856,9 @@ go('dashboard');
 <script src="js/sync.js"></script>
 <script src="js/estimation.js"></script>
 <script src="js/valorisation.js"></script>
+<script src="js/musique.js"></script>
 <script src="js/visite.js"></script>
+<script src="js/film-video.js"></script>
 <script src="js/visite3d.js"></script>
 <script src="js/annonces.js"></script>
 <script src="js/depot.js"></script>

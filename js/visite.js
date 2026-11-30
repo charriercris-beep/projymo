@@ -17,7 +17,7 @@
 
   const st = {
     photos: [],            // { id, img, url, nom, piece, legende }
-    format: '16:9', duree: 3.5, transition: 'fondu', mouvement: true,
+    format: '16:9', duree: 3.5, transition: 'marche', mouvement: true, musique: 'piano',
     intro: { titre: '', sous: '', prix: '' }, outro: { contact: '', tel: '' }, filigrane: true,
     bienId: null, playing: false, t0: 0, tPause: 0, raf: 0
   };
@@ -43,9 +43,17 @@
     const prog = Math.min(1, Math.max(0, local / dur));
     // mouvement lent : zoom avant/arrière et panoramique alternés selon la photo
     const zoomIn = i % 2 === 0, dir = [[-1, 0], [1, 0], [0, -1], [0, 1]][i % 4];
-    const k = V.mouvement ? (zoomIn ? 1 + 0.12 * prog : 1.12 - 0.12 * prog) : 1;
-    const pan = V.mouvement ? (prog - 0.5) * 0.6 : 0;
-    drawCover(ctx, p.img, W, H, k, dir[0] * pan, dir[1] * pan);
+    if (V.transition === 'marche') {
+      // on avance dans la pièce : zoom progressif, petite dérive latérale et balancement des pas
+      const e = prog * prog * (3 - 2 * prog), k = 1.04 + 0.26 * e, cote = (i % 2 ? 1 : -1) * 0.18 * e;
+      const pas = Math.sin(local * 5.2) * 0.004, roulis = Math.sin(local * 2.6) * 0.0035;
+      ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(roulis); ctx.translate(-W / 2, -H / 2 + pas * H);
+      drawCover(ctx, p.img, W, H, k, cote, 0); ctx.restore();
+    } else {
+      const k = V.mouvement ? (zoomIn ? 1 + 0.12 * prog : 1.12 - 0.12 * prog) : 1;
+      const pan = V.mouvement ? (prog - 0.5) * 0.6 : 0;
+      drawCover(ctx, p.img, W, H, k, dir[0] * pan, dir[1] * pan);
+    }
     const txt = (p.legende || p.piece || '').trim();
     if (txt) {
       const fs = Math.round(Math.min(W, H) * 0.045), pad = fs * 0.7, a = Math.min(1, local / 0.5, (dur - local) / 0.4);
@@ -98,13 +106,17 @@
     const draw = (s, tt) => s.type === 'photo' ? drawPhoto(V, ctx, W, H, s.i, tt - s.start, s.end - s.start) : drawCard(V, ctx, W, H, s.type, tt - s.start, s.end - s.start);
     const idx = segs.findIndex(s => t >= s.start && t < s.end);
     const cur = segs[idx < 0 ? segs.length - 1 : idx];
-    draw(cur, Math.min(t, cur.end - 0.001));
+    const next = segs[idx + 1], enTrans = next && t > cur.end - TRANS, p = enTrans ? (t - (cur.end - TRANS)) / TRANS : 0;
+    // « Déplacement dans la maison » : pendant le passage, on avance à travers la pièce actuelle (comme une porte)
+    if (enTrans && V.transition === 'marche') {
+      const z = 1 + 0.45 * easeInOut(p); ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+      draw(cur, Math.min(t, cur.end - 0.001)); ctx.restore();
+    } else draw(cur, Math.min(t, cur.end - 0.001));
     // transition vers le segment suivant pendant les TRANS dernières secondes
-    const next = segs[idx + 1];
-    if (next && t > cur.end - TRANS) {
-      const p = (t - (cur.end - TRANS)) / TRANS;
+    if (enTrans) {
       ctx.save();
       if (V.transition === 'glisse') { ctx.translate(W * (1 - easeInOut(p)), 0); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip(); }
+      else if (V.transition === 'marche') { ctx.globalAlpha = easeInOut(p); if (p < 0.6) ctx.filter = `blur(${((0.6 - p) / 0.6 * 5).toFixed(1)}px)`; }
       else ctx.globalAlpha = easeInOut(p);
       draw(next, next.start + 0.001 + (t - (cur.end - TRANS)) * 0.2);
       ctx.restore();
@@ -151,6 +163,11 @@
     c.textContent = `
 .vv-wrap{max-width:1180px;margin:0 auto}.vv-head h2{font-family:'Source Sans 3',sans-serif;font-size:24px;margin:0 0 4px}.vv-head p{color:var(--mid);font-size:13px;margin:0 0 18px}
 .vv-grid{display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start}
+.vv-mus{display:grid;gap:6px;max-height:340px;overflow:auto;padding-right:2px}
+.vv-mu{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:10px;padding:7px 10px;cursor:pointer;margin:0;background:#fff;text-transform:none;font-weight:400}
+.vv-mu.on{border-color:var(--gold);background:var(--lagoon-pale)}.vv-mu input{width:16px;height:16px;accent-color:var(--gold);flex:none;margin:0}
+.vv-mu span{flex:1;min-width:0}.vv-mu b{display:block;font-size:14.5px;color:var(--dark)}.vv-mu small{display:block;font-size:12.5px;color:var(--mid)}
+.vv-ec{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--gold);background:#fff;color:var(--gold-dark);cursor:pointer;font-size:12px}.vv-ec.jo{background:var(--gold);color:#fff}
 .vv-stage{background:#111;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;max-height:62vh}
 .vv-stage canvas{max-width:100%;max-height:62vh;display:block}
 .vv-bar{display:flex;align-items:center;gap:10px;margin:10px 0 16px}.vv-bar input[type=range]{flex:1;accent-color:var(--gold)}.vv-bar span{font:500 12px 'Source Sans 3',sans-serif;color:var(--mid);min-width:80px;text-align:right}
@@ -197,13 +214,13 @@
     if (!doc) return;
     const V = await loadDoc(doc);
     st.photos = V.photos.map((p, i) => ({ id: 'p' + i + Date.now(), img: p.img, url: p.src, nom: '', piece: p.piece, legende: p.legende || '', shared: true }));
-    ['format', 'duree', 'transition', 'mouvement', 'filigrane'].forEach(k => { if (doc[k] !== undefined) st[k] = doc[k]; });
+    ['format', 'duree', 'transition', 'mouvement', 'filigrane', 'musique'].forEach(k => { if (doc[k] !== undefined) st[k] = doc[k]; });
     st.intro = Object.assign({ titre: '', sous: '', prix: '' }, doc.intro); st.outro = Object.assign({ contact: '', tel: '' }, doc.outro);
   }
   function publish(publie) {
     if (st.bienId == null) { alert('Choisissez l\'annonce à laquelle rattacher la visite.'); return; }
     if (!st.photos.length) return;
-    const doc = { id: 'v' + st.bienId, bienId: st.bienId, publie, maj: new Date().toISOString(), format: st.format, duree: st.duree, transition: st.transition, mouvement: st.mouvement, filigrane: st.filigrane,
+    const doc = { id: 'v' + st.bienId, bienId: st.bienId, publie, maj: new Date().toISOString(), format: st.format, duree: st.duree, transition: st.transition, mouvement: st.mouvement, filigrane: st.filigrane, musique: st.musique,
       intro: Object.assign({}, st.intro), outro: Object.assign({}, st.outro), photos: st.photos.map(p => ({ src: toData(p.img), piece: p.piece, legende: p.legende || '' })) };
     const list = readAll().filter(v => String(v.bienId) !== String(st.bienId)); list.unshift(doc);
     const ok = writeAll(list);
@@ -231,9 +248,12 @@
         <div class="card"><div class="card-title">Réglages</div>
           <div class="vv-2"><div class="vv-f"><label>Format</label><select id="vv-format"><option value="16:9">16:9 — paysage</option><option value="9:16">9:16 — vertical (mobile)</option><option value="1:1">1:1 — carré</option></select></div>
             <div class="vv-f"><label>Durée par photo</label><select id="vv-duree"><option value="2.5">2,5 s</option><option value="3.5">3,5 s</option><option value="5">5 s</option></select></div></div>
-          <div class="vv-f"><label>Transition</label><select id="vv-trans"><option value="fondu">Fondu enchaîné</option><option value="glisse">Glissement</option></select></div>
+          <div class="vv-f"><label>Transition</label><select id="vv-trans"><option value="marche">Déplacement dans la maison</option><option value="fondu">Fondu enchaîné</option><option value="glisse">Glissement</option></select></div>
           <label class="vv-chk"><input type="checkbox" id="vv-mvt">Mouvement lent sur les photos</label>
           <label class="vv-chk"><input type="checkbox" id="vv-wm">Logo Immo360 en filigrane</label></div>
+        <div class="card"><div class="card-title">Musique d'ambiance</div>
+          <p class="vv-note" style="margin:0 0 8px">Composées par Immo360 : libres de droits. Cliquez sur ▶ pour écouter.</p>
+          <div class="vv-mus" id="vv-mus">${[{ id: '', nom: 'Sans musique', desc: 'Visite silencieuse' }].concat(window.IMMO_MUSIQUE ? IMMO_MUSIQUE.STYLES : []).map(m => `<label class="vv-mu${(st.musique || '') === m.id ? ' on' : ''}"><input type="radio" name="vv-mu" value="${E(m.id)}"${(st.musique || '') === m.id ? ' checked' : ''}><span><b>${E(m.nom)}</b><small>${E(m.desc)}</small></span>${m.id ? `<button type="button" class="vv-ec" data-ecoute="${E(m.id)}" aria-label="Écouter ${E(m.nom)}">▶</button>` : ''}</label>`).join('')}</div></div>
         <div class="card"><div class="card-title">Textes</div>
           <div class="vv-f"><label>Titre d'ouverture</label><input id="vv-titre" maxlength="80" placeholder="Villa F5 avec piscine"></div>
           <div class="vv-2"><div class="vv-f"><label>Sous-titre</label><input id="vv-sous" maxlength="60" placeholder="Anse Vata, Nouméa"></div><div class="vv-f"><label>Prix</label><input id="vv-prix" maxlength="30" placeholder="58 000 000 F"></div></div>
@@ -262,6 +282,13 @@
     if ($('vv-import')) $('vv-import').onclick = async () => { await importEstimation(); build(el); };
     $('vv-order').onclick = () => { st.photos.sort((a, b) => ORDRE.indexOf(a.piece) - ORDRE.indexOf(b.piece)); build(el); };
     $('vv-play').onclick = () => st.playing ? pause() : play();
+    $('vv-mus').addEventListener('change', e => { if (e.target.name === 'vv-mu') { st.musique = e.target.value; $('vv-mus').querySelectorAll('.vv-mu').forEach(l => l.classList.toggle('on', l.querySelector('input').checked)); if (st.playing) { pause(); play(); } } });
+    $('vv-mus').addEventListener('click', e => {
+      const b = e.target.closest('[data-ecoute]'); if (!b || !window.IMMO_MUSIQUE) return; e.preventDefault();
+      if (st.playing) pause();
+      const on = IMMO_MUSIQUE.apercu(b.dataset.ecoute);
+      $('vv-mus').querySelectorAll('[data-ecoute]').forEach(x => { x.textContent = '▶'; x.classList.remove('jo'); }); if (on) { b.textContent = '❚❚'; b.classList.add('jo'); }
+    });
     $('vv-seek').oninput = e => { pause(); seek(e.target.value / 1000 * timeline().total); };
     $('vv-bien').onchange = async e => {
       const id = e.target.value === '' ? null : (isNaN(+e.target.value) ? e.target.value : +e.target.value);
@@ -305,13 +332,17 @@
     if ($('vv-seek')) $('vv-seek').value = Math.round(st.tPause / total * 1000);
     if ($('vv-time')) $('vv-time').textContent = fmt(st.tPause) + ' / ' + fmt(total);
   }
+  // Musique d'ambiance (js/musique.js) : démarre avec la lecture, s'arrête en fondu
+  let son = null;
+  function musique(id) { if (son) { son.stop(0.6); son = null; } if (id && window.IMMO_MUSIQUE) { if (IMMO_MUSIQUE.enCours()) IMMO_MUSIQUE.apercu(null); son = IMMO_MUSIQUE.jouer(id); } }
   function play() {
     if (!ctx || st.recording) return; const { total } = timeline(); if (st.tPause >= total - 0.05) st.tPause = 0;
     st.playing = true; st.t0 = performance.now() - st.tPause * 1000; $('vv-play').textContent = 'Pause';
+    musique(st.musique);
     const loop = () => { if (!st.playing) return; const t = (performance.now() - st.t0) / 1000; if (t >= total) { seek(total); pause(); return; } seek(t); st.raf = requestAnimationFrame(loop); };
     st.raf = requestAnimationFrame(loop);
   }
-  function pause() { st.playing = false; cancelAnimationFrame(st.raf); if ($('vv-play')) $('vv-play').textContent = 'Lecture'; }
+  function pause() { st.playing = false; cancelAnimationFrame(st.raf); if ($('vv-play')) $('vv-play').textContent = 'Lecture'; if (son) { son.stop(1); son = null; } }
 
 
   /* ---------- Lecteur intégré à la fiche du bien ---------- */
@@ -335,13 +366,15 @@
         <button type="button" class="vv-pp" style="background:none;border:0;color:#fff;font-size:15px;cursor:pointer;width:26px" aria-label="Lecture / pause">▶</button>
         <input type="range" class="vv-sk" min="0" max="1000" value="0" style="flex:1;accent-color:#0A7A84" aria-label="Position"><span class="vv-tm" style="color:#fff;font:500 11px 'Source Sans 3',sans-serif">0:00</span></div></div>`;
     const cv = container.querySelector('canvas'), c2 = cv.getContext('2d'); cv.width = W; cv.height = H;
-    const total = timeline(V).total; let t = 0, playing = false, t0 = 0, raf = 0;
+    const total = timeline(V).total; let t = 0, playing = false, t0 = 0, raf = 0, zik = null;
+    const zikStop = f => { if (zik) { zik.stop(f); zik = null; } };
     const draw = () => { render(c2, W, H, t, V); container.querySelector('.vv-sk').value = Math.round(t / total * 1000); container.querySelector('.vv-tm').textContent = fmt(t) + ' / ' + fmt(total); };
-    const stop = () => { playing = false; cancelAnimationFrame(raf); container.querySelector('.vv-pp').textContent = '▶'; container.querySelector('.vv-big').style.display = t >= total - 0.05 || t === 0 ? '' : 'none'; };
+    const stop = () => { playing = false; cancelAnimationFrame(raf); zikStop(1); container.querySelector('.vv-pp').textContent = '▶'; container.querySelector('.vv-big').style.display = t >= total - 0.05 || t === 0 ? '' : 'none'; };
     const start = () => {
       if (t >= total - 0.05) t = 0; playing = true; t0 = performance.now() - t * 1000;
+      if (V.musique && window.IMMO_MUSIQUE && !zik) zik = IMMO_MUSIQUE.jouer(V.musique, { volume: 0.85 });
       container.querySelector('.vv-pp').textContent = '❚❚'; container.querySelector('.vv-big').style.display = 'none';
-      const loop = () => { if (!playing || !document.body.contains(cv)) return; t = (performance.now() - t0) / 1000; if (t >= total) { t = total; draw(); stop(); return; } draw(); raf = requestAnimationFrame(loop); };
+      const loop = () => { if (!document.body.contains(cv)) { playing = false; zikStop(0.3); return; } if (!playing) return; t = (performance.now() - t0) / 1000; if (t >= total) { t = total; draw(); stop(); return; } if (zik && t > total - 2.2) zikStop(2); draw(); raf = requestAnimationFrame(loop); };
       raf = requestAnimationFrame(loop);
     };
     container.querySelector('.vv-big').onclick = start;
@@ -367,7 +400,7 @@
   function autoDoc(bienId, photos, meta, publie) {
     const order = p => { const i = ORDRE.indexOf(p.piece); return i < 0 ? ORDRE.length : i; };
     const list = photos.slice(0, MAX_PHOTOS).map((p, i) => Object.assign({ i }, p)).sort((a, b) => (order(a) - order(b)) || (a.i - b.i));
-    return { id: 'v' + bienId, bienId, publie, maj: new Date().toISOString(), format: '16:9', duree: 3.5, transition: 'fondu', mouvement: true, filigrane: true,
+    return { id: 'v' + bienId, bienId, publie, maj: new Date().toISOString(), format: '16:9', duree: 3.5, transition: 'marche', mouvement: true, filigrane: true, musique: 'piano',
       intro: { titre: meta.titre || '', sous: meta.sous || '', prix: meta.prix || '' }, outro: { contact: meta.contact || '', tel: meta.tel || '' },
       photos: list.map(p => ({ src: p.src, piece: p.piece, legende: '' })) };
   }

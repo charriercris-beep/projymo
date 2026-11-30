@@ -89,3 +89,15 @@ Le bouton « Partager » de chaque fiche copie ce lien (ou ouvre le partage du t
   bouton « Retourner » si la scène apparaît à l'envers. Visionneuse : `visite3d.html` (bibliothèque
   @mkkellogg/gaussian-splats-3d 0.4.7 et three 0.172.0, chargées depuis jsDelivr).
 - Idée de monétisation : option payante « Visite 3D », ou incluse dans l'abonnement Agence+.
+
+## Films de visite et musiques
+
+- **Avec des photos** (Mes annonces › Visite vidéo) : film « Déplacement dans la maison » (on avance dans chaque
+  pièce, on traverse vers la suivante, léger balancement de marche), titres d'ouverture et de fin.
+- **Avec une vidéo** : le vendeur filme au téléphone (« Filmer mon logement »). Le navigateur fait le montage :
+  stabilisation (tremblement divisé par deux environ), lumière et couleurs corrigées, lecture ×1,5, ouverture
+  (titre, lieu, prix), fin (contact), musique. Film ~2 Mbit/s (≈ 30 Mo pour 2 minutes), stocké dans le dossier
+  `films` de Supabase Storage (50 Mo maximum), joué sur la fiche.
+- **12 musiques d'ambiance** (`js/musique.js`) composées par le site en direct (Web Audio) : libres de droits,
+  aucun fichier à héberger. Piano lumineux, Lagon tropical, Lounge chic, Douceur acoustique, Brise du soir,
+  Moderne et dynamique, Élégance, Zen, Familial et joyeux, Luxe nocturne, Matin ensoleillé, Cinématique.

@@ -746,24 +746,26 @@ grant execute on function public.admin_moi(), public.admin_pros(), public.admin_
 -- update public.parametres set valeur = 'payant' where cle = 'mode_tarifs';   -- off | lancement | payant
 
 -- ============================================================================
--- Visites 3D : fichiers .ply / .splat / .ksplat (50 Mo maximum) dans le stockage Supabase.
--- Lecture publique (comme les photos des annonces) ; chaque vendeur n'écrit que dans son propre dossier
--- (<identifiant du compte>/…). Ignoré si le stockage Supabase n'existe pas (base de test).
+-- Visites 3D (.ply / .splat / .ksplat) et films de visite (vidéo montée dans le navigateur), 50 Mo maximum,
+-- dans le stockage Supabase. Lecture publique (comme les photos des annonces) ; chaque compte n'écrit que dans
+-- son propre dossier (<identifiant du compte>/…). Ignoré si le stockage Supabase n'existe pas (base de test).
 -- ============================================================================
 do $$
+declare b text;
 begin
   if exists (select 1 from information_schema.tables where table_schema = 'storage' and table_name = 'buckets') then
-    insert into storage.buckets (id, name, public, file_size_limit)
-      values ('visites3d', 'visites3d', true, 52428800)
-      on conflict (id) do update set public = true, file_size_limit = 52428800;
+    foreach b in array array['visites3d', 'films'] loop
+      insert into storage.buckets (id, name, public, file_size_limit) values (b, b, true, 52428800)
+        on conflict (id) do update set public = true, file_size_limit = 52428800;
+    end loop;
     execute 'drop policy if exists v3d_ecrire on storage.objects';
     execute 'drop policy if exists v3d_modifier on storage.objects';
     execute 'drop policy if exists v3d_supprimer on storage.objects';
     execute $p$create policy v3d_ecrire on storage.objects for insert to authenticated
-      with check (bucket_id = 'visites3d' and (storage.foldername(name))[1] = auth.uid()::text)$p$;
+      with check (bucket_id in ('visites3d', 'films') and (storage.foldername(name))[1] = auth.uid()::text)$p$;
     execute $p$create policy v3d_modifier on storage.objects for update to authenticated
-      using (bucket_id = 'visites3d' and (storage.foldername(name))[1] = auth.uid()::text)$p$;
+      using (bucket_id in ('visites3d', 'films') and (storage.foldername(name))[1] = auth.uid()::text)$p$;
     execute $p$create policy v3d_supprimer on storage.objects for delete to authenticated
-      using (bucket_id = 'visites3d' and (storage.foldername(name))[1] = auth.uid()::text)$p$;
+      using (bucket_id in ('visites3d', 'films') and (storage.foldername(name))[1] = auth.uid()::text)$p$;
   end if;
 end $$;
