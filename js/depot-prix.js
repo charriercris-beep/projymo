@@ -26,20 +26,25 @@
   const IA_ETAT = { neuf: 'neuf', excellent: 'excellent', bon: 'bon', moyen: 'moyen', travaux: 'travaux' };
   const DPE = { A: 0.015, B: 0.01, C: 0, D: 0, E: -0.015, F: -0.03 };
   const age = a => !a ? 0 : a >= 2015 ? 0.03 : a >= 2005 ? 0.01 : a >= 1990 ? 0 : a >= 1975 ? -0.02 : -0.04;
+  // Effet sur le prix de VENTE, volontairement prudent (marché en baisse, prix du quartier déjà « moyen ») :
+  // seuls les atouts qui changent réellement la valeur comptent ; un seul stationnement et une seule vue.
   const PRESTA = [
-    ['vue-mer', 'Vue mer', 0.07, 'vue'], ['vue-lagon', 'Vue lagon', 0.07, 'vue'], ['vue-deg', 'Vue dégagée', 0.02], ['plage', 'Plage à pied', 0.03],
-    ['piscine', 'Piscine', 0.05], ['piscine-res', 'Piscine de la résidence', 0.02], ['jacuzzi', 'Spa / jacuzzi', 0.015], ['pool-house', 'Pool house / faré', 0.015],
-    ['dependance', 'Studio indépendant', 0.06], ['terrasse', 'Terrasse', 0.02], ['balcon', 'Balcon', 0.01], ['jardin', 'Jardin', 0.02],
-    ['garage', 'Garage fermé', 0.03], ['parking-secu', 'Parking sécurisé', 0.02], ['parking', 'Place de parking', 0.015], ['carport', 'Carport', 0.01],
-    ['clim', 'Climatisation', 0.02], ['cuisine-eq', 'Cuisine équipée', 0.01], ['solaire', 'Solaire', 0.01], ['gardien', 'Résidence sécurisée', 0.02],
-    ['ascenseur', 'Ascenseur', 0.01], ['alarme', 'Alarme', 0.005], ['dressing', 'Dressing', 0.005], ['buanderie', 'Buanderie', 0.005], ['cave', 'Cave', 0.005]
+    ['vue-mer', 'Vue mer', 0.05, 'vue'], ['vue-lagon', 'Vue lagon', 0.05, 'vue'], ['vue-deg', 'Vue dégagée', 0.015, 'vue'], ['plage', 'Plage à pied', 0.02],
+    ['piscine', 'Piscine', 0.04], ['piscine-res', 'Piscine de la résidence', 0.01], ['jacuzzi', 'Spa / jacuzzi', 0.005], ['pool-house', 'Pool house / faré', 0.01],
+    ['dependance', 'Studio indépendant', 0.05], ['terrasse', 'Terrasse', 0.015], ['balcon', 'Balcon', 0.005], ['jardin', 'Jardin', 0.015],
+    ['garage', 'Garage fermé', 0.025, 'parking'], ['parking-secu', 'Parking sécurisé', 0.015, 'parking'], ['parking', 'Place de parking', 0.01, 'parking'], ['carport', 'Carport', 0.005, 'parking'],
+    ['clim', 'Climatisation', 0.01], ['gardien', 'Résidence sécurisée', 0.01]
   ];
-  const PRESTA_MAX = 0.25;
+  // Atouts mis en valeur dans l'annonce, sans effet notable sur le prix de vente
+  const SANS_EFFET = { 'cuisine-eq': 'Cuisine équipée', solaire: 'Solaire', ascenseur: 'Ascenseur', alarme: 'Alarme', dressing: 'Dressing', buanderie: 'Buanderie', cave: 'Cave', domotique: 'Domotique', digicode: 'Digicode', meuble: 'Meublé', plainpied: 'Plain-pied' };
+  // Déjà compris dans le prix de ces quartiers (bord de mer)
+  const DEJA = { plage: ['Anse Vata', 'Baie des Citrons', 'Ouémo', 'Tina'] };
+  const PRESTA_MAX = 0.12;
 
   /* ---------- 1. Prix conseillé ---------- */
   function calcul() {
     const s = num('d-surface'); if (!s || !window.IMMO_EST) return null;
-    const q = val('d-quartier') !== 'Autre' ? val('d-quartier') : val('d-ville');
+    const q = val('d-quartier') !== 'Autre' ? val('d-quartier') : val('d-ville'); const c_q = () => q;
     const e = IMMO_EST.pm2(q, val('d-type'), val('d-ville'));
     const base = e.value * s, lignes = [];
     let etat = val('d-etat'), src = 'déclaré';
@@ -49,16 +54,23 @@
     if (etat && ETAT[etat] && ETAT[etat][1]) { k1 += ETAT[etat][1]; lignes.push([ETAT[etat][0] + ' (' + src + ')', ETAT[etat][1], base * ETAT[etat][1]]); }
     const a = age(num('d-annee')); if (a) { k1 += a; lignes.push(['Construit en ' + num('d-annee'), a, base * a]); }
     const d = DPE[val('d-dpe')] || 0; if (d) { k1 += d; lignes.push(['Diagnostic énergétique ' + val('d-dpe'), d, base * d]); }
-    // prestations : une seule « vue mer / lagon », plafond global
-    let vue = false; const pr = [];
-    PRESTA.forEach(([id, l, up, g]) => { if (!coche(id)) return; if (g === 'vue') { if (vue) return; vue = true; } if ((id === 'jardin' && !APPART()) || (id === 'piscine-res' && !APPART())) return; pr.push([l, up]); });
-    const brutP = pr.reduce((t, x) => t + x[1], 0), kP = Math.min(PRESTA_MAX, brutP);
-    pr.forEach(([l, up]) => { const k = brutP ? up * kP / brutP : 0; lignes.push([l, k, base * (1 + k1) * k]); });
+    // prestations : la meilleure vue et le meilleur stationnement seulement, rendements décroissants, plafond global
+    const vus = {}, pr = [], info = [];
+    PRESTA.forEach(([id, l, up, g]) => {
+      if (!coche(id)) return;
+      if ((id === 'jardin' || id === 'piscine-res') && !APPART()) return;
+      if (DEJA[id] && DEJA[id].includes(c_q())) { info.push(l + ' (déjà compris dans le prix du quartier)'); return; }
+      if (g) { if (vus[g]) return; vus[g] = true; }
+      pr.push([l, up]);
+    });
+    Object.keys(SANS_EFFET).forEach(id => { if (coche(id)) info.push(SANS_EFFET[id]); });
+    const brutP = 1 - pr.reduce((t, x) => t * (1 - x[1]), 1), kP = Math.min(PRESTA_MAX, brutP);
+    pr.forEach(([l, up]) => { const k = brutP ? up * kP / pr.reduce((t, x) => t + x[1], 0) : 0; lignes.push([l, k, base * (1 + k1) * k]); });
     const V = base * (1 + k1) * (1 + kP);
     const decrits = [val('d-etat') || ia, num('d-annee'), val('d-dpe')].filter(Boolean).length;
     const spread = (e.source === 'observatoire' ? 0.08 : 0.11) - 0.01 * decrits;
     const arr = v => Math.round(v / 100000) * 100000;
-    return { e, s, q, base, lignes, V: arr(V), lo: arr(V * (1 - spread)), hi: arr(V * (1 + spread)), plafond: brutP > PRESTA_MAX };
+    return { e, s, q, base, lignes, info, V: arr(V), lo: arr(V * (1 - spread)), hi: arr(V * (1 + spread)), plafond: brutP > PRESTA_MAX };
   }
 
   /* ---------- 2. Biens comparables sur Immo360 ---------- */
@@ -123,7 +135,8 @@
       <details class="pc-det"${c.lignes.length ? ' open' : ''}><summary>Comment ce prix est calculé</summary>
         <div class="pc-l"><span>Prix du quartier : ${F(c.e.value)}/m² × ${c.s} m²</span><b>${M(c.base)}</b></div>
         ${c.lignes.map(([l, k, m]) => `<div class="pc-l ${m < 0 ? 'neg' : 'pos'}"><span>${E(l)} <small>${pc(k)}</small></span><b>${m < 0 ? '−' : '+'}${M(Math.abs(m))}</b></div>`).join('')}
-        ${c.plafond ? '<p class="pc-n">Prestations plafonnées à +25 % : au-delà, le bien sort du marché de référence du quartier.</p>' : ''}
+        ${c.plafond ? '<p class="pc-n">Prestations plafonnées à +12 % : au-delà, les acheteurs du quartier ne suivent plus.</p>' : ''}
+        ${c.info.length ? `<p class="pc-n">Mis en valeur dans l'annonce, sans effet notable sur le prix : ${E(c.info.join(', '))}.</p>` : ''}
         <div class="pc-l tot"><span>Prix conseillé</span><b>${M(c.V)}</b></div></details>
       <ul class="pc-q">
         <li class="${photos ? 'ok' : ''}">${photos ? photos + ' photo' + (photos > 1 ? 's' : '') + (ia && ia.etat ? ', état lu par l\'IA' : '') : 'Aucune photo : les acheteurs voient le prix sans pouvoir juger le bien'}</li>

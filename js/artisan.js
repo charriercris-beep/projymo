@@ -13,17 +13,44 @@
   const $ = id => document.getElementById(id);
   const E = v => (typeof esc === 'function' ? esc(v) : String(v == null ? '' : v));
   const F = n => Math.round(n || 0).toLocaleString('fr-FR') + ' F';
-  const METIERS = (window.IMMO_VAL && IMMO_VAL.METIER_LABEL) || {
-    peinture: 'Peintre', plomberie: 'Plombier', electricite: 'Électricien', cuisine: 'Cuisiniste', climatisation: 'Climatisation',
-    jardin: 'Paysagiste', photo: 'Photographe', menuiserie: 'Menuisier', nettoyage: 'Nettoyage', homestaging: 'Home stager'
-  };
-  const ZONES = ['Nouméa', 'Dumbéa', 'Mont-Dore', 'Païta', 'Boulouparis', 'La Foa', 'Bourail', 'Koné', 'Voh', 'Poindimié', 'Hienghène', 'Lifou', 'Maré', 'Île des Pins'];
+  // Métiers, regroupés (les clés historiques restent : elles relient les demandes de devis aux artisans)
+  const GROUPES_METIERS = [
+    ['Gros œuvre', { construction: 'Constructeur de maisons', maconnerie: 'Maçon', beton: 'Béton, coffrage', terrassement: 'Terrassement, VRD', charpente: 'Charpentier', couverture: 'Couvreur, toiture', etancheite: 'Étanchéité', demolition: 'Démolition, désamiantage', assainissement: 'Assainissement, fosse septique', forage: 'Forage, puits' }],
+    ['Second œuvre', { plomberie: 'Plombier', electricite: 'Électricien', climatisation: 'Climatisation, ventilation', menuiserie: 'Menuisier bois', menuiserie_alu: 'Menuiserie aluminium, baies vitrées', vitrerie: 'Vitrier', platrerie: 'Plâtrier, plaquiste', isolation: 'Isolation', carrelage: 'Carreleur', revetement: 'Sols, parquet, revêtements', peinture: 'Peintre', facade: 'Ravalement de façade', serrurerie: 'Serrurier, métallier', cuisine: 'Cuisiniste', sdb: 'Salle de bain clé en main', solaire: 'Chauffe-eau et panneaux solaires', domotique: 'Domotique, alarme, réseaux', piscine: 'Pisciniste' }],
+    ['Extérieurs', { jardin: 'Paysagiste, jardinier', elagage: 'Élagage, abattage', cloture: 'Clôtures, portails', terrasse: 'Terrasses bois, pergolas', piscine_entretien: 'Entretien de piscine' }],
+    ['Rénovation et services', { renovation: 'Rénovation tous corps d\'état', multiservice: 'Petits travaux, multiservice', architecte: 'Architecte, maître d\'œuvre', decorateur: 'Décorateur d\'intérieur', homestaging: 'Home stager', nettoyage: 'Nettoyage', demenagement: 'Déménagement', nuisibles: 'Traitement termites, nuisibles', photo: 'Photographe immobilier' }]
+  ];
+  const METIERS = Object.assign({}, ...GROUPES_METIERS.map(g => g[1]));
+  const ZONES = ['Toute la Calédonie', 'Nouméa', 'Dumbéa', 'Mont-Dore', 'Païta', 'Bélep', 'Boulouparis', 'Bourail', 'Canala', 'Farino', 'Hienghène', 'Houaïlou', 'Île des Pins', 'Kaala-Gomen', 'Koné', 'Kouaoua', 'Koumac', 'La Foa', 'Lifou', 'Maré', 'Moindou', 'Ouégoa', 'Ouvéa', 'Poindimié', 'Ponérihouen', 'Pouébo', 'Pouembout', 'Poum', 'Poya', 'Sarraméa', 'Thio', 'Touho', 'Voh', 'Yaté'];
+  const GROUPES_ZONES = [['Grand Nouméa', ['Toute la Calédonie', 'Nouméa', 'Dumbéa', 'Mont-Dore', 'Païta']], ['Province Sud', ['Boulouparis', 'Bourail', 'Farino', 'Île des Pins', 'La Foa', 'Moindou', 'Sarraméa', 'Thio', 'Yaté']],
+    ['Province Nord', ['Bélep', 'Canala', 'Hienghène', 'Houaïlou', 'Kaala-Gomen', 'Koné', 'Kouaoua', 'Koumac', 'Ouégoa', 'Poindimié', 'Ponérihouen', 'Pouébo', 'Pouembout', 'Poum', 'Poya', 'Touho', 'Voh']], ['Îles Loyauté', ['Lifou', 'Maré', 'Ouvéa']]];
+
+  // Liste déroulante à choix multiples, avec recherche et catégories
+  function choixMultiple(id, groupes, choisis, texteVide) {
+    const opts = groupes.map(([g, l]) => `<div class="cm-g" data-g><b>${E(g)}</b>${(Array.isArray(l) ? l.map(x => [x, x]) : Object.entries(l)).map(([v, t]) => `<label class="cm-o"><input type="checkbox" value="${E(v)}"${choisis.includes(v) ? ' checked' : ''}><span>${E(t)}</span></label>`).join('')}</div>`).join('');
+    return `<div class="cm" id="${id}" data-vide="${E(texteVide)}"><button type="button" class="cm-b" aria-expanded="false"><span class="cm-r"></span><span class="cm-f" aria-hidden="true">▾</span></button>
+      <div class="cm-p" hidden><input type="search" class="cm-s" placeholder="Rechercher…" aria-label="Rechercher"><div class="cm-l">${opts}</div><div class="cm-a"><button type="button" class="btn btn-sm btn-outline cm-x">Tout décocher</button><button type="button" class="btn btn-sm btn-gold cm-ok">Terminé</button></div></div></div>`;
+  }
+  function brancherChoix(root) {
+    root.querySelectorAll('.cm').forEach(cm => {
+      const b = cm.querySelector('.cm-b'), pn = cm.querySelector('.cm-p'), r = cm.querySelector('.cm-r');
+      const resume = () => { const l = [...cm.querySelectorAll('.cm-o input:checked')].map(i => i.nextElementSibling.textContent); r.innerHTML = l.length ? l.slice(0, 4).map(x => `<span class="cm-c">${E(x)}</span>`).join('') + (l.length > 4 ? `<span class="cm-c plus">+${l.length - 4}</span>` : '') : `<span class="cm-v">${E(cm.dataset.vide)}</span>`; };
+      const ouvrir = o => { pn.hidden = !o; b.setAttribute('aria-expanded', String(o)); if (o) cm.querySelector('.cm-s').focus(); };
+      b.onclick = () => ouvrir(pn.hidden);
+      cm.querySelector('.cm-ok').onclick = () => ouvrir(false);
+      cm.querySelector('.cm-x').onclick = () => { cm.querySelectorAll('.cm-o input').forEach(i => { i.checked = false; }); resume(); };
+      cm.addEventListener('change', resume);
+      cm.querySelector('.cm-s').oninput = e => { const q = e.target.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); cm.querySelectorAll('.cm-o').forEach(o => { o.hidden = q && !o.textContent.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q); }); cm.querySelectorAll('[data-g]').forEach(g => { g.hidden = ![...g.querySelectorAll('.cm-o')].some(o => !o.hidden); }); };
+      document.addEventListener('click', e => { if (!cm.contains(e.target)) ouvrir(false); });
+      resume();
+    });
+  }
 
   // Pièces justificatives (cadre : docs/fiches-metiers.md §1)
   const JUSTIFS = [
     { id: 'ridet', label: 'RIDET', req: true, expire: false, hint: 'Numéro ISEE — obligatoire sur tous vos documents commerciaux.' },
-    { id: 'decennale', label: 'Assurance décennale', req: true, expire: true, hint: 'Obligatoire depuis la réforme de 2019. Vérifiez que le contrat couvre la Nouvelle-Calédonie.' },
-    { id: 'qualification', label: 'Qualification professionnelle', req: true, expire: false, hint: 'Obligatoire pour les métiers de la construction (liste fixée par le gouvernement, période transitoire).' },
+    { id: 'decennale', label: 'Assurance décennale', req: true, expire: true, hint: 'Obligatoire pour les travaux de construction depuis le 1er juillet 2020 (loi du pays n° 2019-4 du 5 février 2019). Vérifiez que le contrat couvre la Nouvelle-Calédonie.' },
+    { id: 'qualification', label: 'Qualification professionnelle', req: true, expire: false, hint: 'Obligatoire pour les métiers de la construction (délibération n° 63 du 18 février 2020) : attestation de reconnaissance de qualification professionnelle.' },
     { id: 'rcpro', label: 'Responsabilité civile professionnelle', req: false, expire: true, hint: '' },
     { id: 'cma', label: 'Répertoire des métiers (CMA-NC)', req: false, expire: false, hint: 'Entreprises artisanales de moins de 10 salariés.' },
     { id: 'patente', label: 'Patente', req: false, expire: true, hint: 'Taxe annuelle (services fiscaux).' },
@@ -103,7 +130,16 @@
   function injectStyle() {
     if ($('art-style')) return;
     const c = document.createElement('style'); c.id = 'art-style';
-    c.textContent = `
+    c.textContent = `.cm{position:relative}.cm-b{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;text-align:left;background:#fff;border:1.5px solid var(--line-strong);border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer}
+.cm-b:hover{border-color:var(--gold)}.cm-r{flex:1;display:flex;flex-wrap:wrap;gap:4px;min-width:0}.cm-f{color:var(--mid)}
+.cm-c{background:var(--lagoon-pale);color:var(--gold-dark);border-radius:99px;padding:2px 9px;font-size:13.5px;font-weight:600}.cm-c.plus{background:var(--warm);color:var(--dark)}.cm-v{color:var(--mid)}
+.cm-p{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 36px rgba(15,42,56,.18);padding:10px}
+.cm-s{width:100%;padding:8px 10px;border:1.5px solid var(--line-strong);border-radius:8px;font:inherit;margin-bottom:6px}
+.cm-l{max-height:300px;overflow:auto}.cm-g>b{display:block;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mid);margin:8px 2px 4px}
+.cm-o{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:8px;cursor:pointer;font-weight:400;font-size:15px;text-transform:none;margin:0}.cm-o:hover{background:var(--cream)}.cm-o input{width:17px;height:17px;accent-color:var(--gold);flex:none;margin:0}
+.cm-o[hidden],.cm-g[hidden]{display:none}
+.cm-a{display:flex;justify-content:space-between;gap:8px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+
 .art-wrap{max-width:1100px;margin:0 auto}.art-head h2{font-family:'Source Sans 3',sans-serif;font-size:24px;margin:0 0 4px}.art-head p{color:var(--mid);font-size:13px;margin:0 0 18px}
 .art-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
 .art-kpi{background:#fff;border:1px solid rgba(28,26,22,.08);border-radius:12px;padding:14px 16px}.art-kpi small{display:block;font-size:11px;color:var(--mid);margin-bottom:6px}.art-kpi b{font:700 22px 'Source Sans 3',sans-serif}
@@ -275,24 +311,25 @@
         <div class="art-2"><div class="art-f"><label>Nom de l'entreprise *</label><input id="ap-nom" value="${E(p.nom)}"></div><div class="art-f"><label>Forme juridique</label><input id="ap-forme" value="${E(p.forme)}" placeholder="EI, SARL…"></div></div>
         <div class="art-2"><div class="art-f"><label>Téléphone</label><input id="ap-tel" value="${E(p.tel)}"></div><div class="art-f"><label>Email</label><input id="ap-email" type="email" value="${E(p.email)}"></div></div>
         <div class="art-f"><label>Présentation</label><textarea id="ap-bio" rows="3" placeholder="Votre savoir-faire, vos réalisations…">${E(p.bio)}</textarea></div>
-        <div class="art-f"><label>Métiers *</label><div class="art-chips" id="ap-metiers">${Object.keys(METIERS).map(m => `<label><input type="checkbox" value="${m}"${p.metiers.includes(m) ? ' checked' : ''}>${E(METIERS[m])}</label>`).join('')}</div></div>
-        <div class="art-f"><label>Zones d'intervention *</label><div class="art-chips" id="ap-zones">${ZONES.map(z => `<label><input type="checkbox" value="${E(z)}"${p.zones.includes(z) ? ' checked' : ''}>${E(z)}</label>`).join('')}</div></div></div>
+        <div class="art-2"><div class="art-f"><label>Métiers *</label>${choixMultiple('ap-metiers', GROUPES_METIERS, p.metiers, 'Choisir mes métiers')}</div>
+        <div class="art-f"><label>Zones d'intervention *</label>${choixMultiple('ap-zones', GROUPES_ZONES, p.zones, 'Choisir mes communes')}</div></div></div>
       <div class="card"><div class="card-title">Justificatifs</div>
         ${JUSTIFS.map(d => { const j = S0.justifs[d.id] || {}, s = jStatus(d); return `<div class="art-j" data-j="${d.id}">
           <div><b>${E(d.label)}</b>${d.req ? ' <span class="art-tag idle">obligatoire</span>' : ''}<small>${E(d.hint)}</small></div>
           <div class="art-f" style="margin:0"><input class="j-ref" placeholder="${d.id === 'ridet' ? 'N° RIDET' : 'N° / référence'}" value="${E(j.ref || '')}">${d.id === 'decennale' || d.id === 'rcpro' ? `<input class="j-emet" style="margin-top:4px" placeholder="Assureur" value="${E(j.emetteur || '')}">` : ''}</div>
           <div class="art-f" style="margin:0">${d.expire ? `<input class="j-exp" type="date" value="${E(j.exp || '')}" aria-label="Date d'expiration">` : '<span style="color:var(--mid);font-size:12px">sans échéance</span>'}</div>
           <div><span class="art-tag ${s.c}">${E(s.t)}</span></div></div>`; }).join('')}
-        <div class="art-note">Les documents eux-mêmes (PDF) pourront être joints dans une prochaine version ; pour l'instant, indiquez les références et les dates. Qualification professionnelle : la liste des activités concernées est fixée par le gouvernement de la NC, vérifiez auprès de la CMA-NC.</div>
+        <div class="art-note">Les documents eux-mêmes (PDF) pourront être joints dans une prochaine version ; pour l'instant, indiquez les références et les dates. Textes et démarches : <a href="https://rcnc.gouv.nc" target="_blank" rel="noopener">référentiel de la construction de Nouvelle-Calédonie (rcnc.gouv.nc)</a> — assurance construction et qualification professionnelle.</div>
         <button type="button" class="btn btn-gold" id="ap-save">Enregistrer</button></div></div>`;
     $('ap-save').onclick = () => {
       S0.profil = { nom: $('ap-nom').value.trim(), forme: $('ap-forme').value.trim(), tel: $('ap-tel').value.trim(), email: $('ap-email').value.trim(), bio: $('ap-bio').value.trim().slice(0, 800), ridet: (el.querySelector('[data-j="ridet"] .j-ref').value || '').trim(), effectif: p.effectif,
-        metiers: [...$('ap-metiers').querySelectorAll('input:checked')].map(i => i.value), zones: [...$('ap-zones').querySelectorAll('input:checked')].map(i => i.value) };
+        metiers: [...$('ap-metiers').querySelectorAll('.cm-o input:checked')].map(i => i.value), zones: [...$('ap-zones').querySelectorAll('.cm-o input:checked')].map(i => i.value) };
       el.querySelectorAll('[data-j]').forEach(row => { const id = row.dataset.j; S0.justifs[id] = { ref: row.querySelector('.j-ref').value.trim(), exp: row.querySelector('.j-exp')?.value || '', emetteur: row.querySelector('.j-emet')?.value.trim() || '' }; });
       save(); toast('Profil enregistré.');
       if (window.IMMO_SYNC) IMMO_SYNC.ensurePro('art', { nom: S0.profil.nom, ridet: S0.profil.ridet, tel: S0.profil.tel, email: S0.profil.email, bio: S0.profil.bio, metiers: S0.profil.metiers, zones: S0.profil.zones });
       buildProfil(el);
     };
+    brancherChoix(el);
     wire(el);
   }
 
