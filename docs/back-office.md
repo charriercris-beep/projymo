@@ -75,3 +75,17 @@ Chaque annonce publiée a un lien court `https://360immo.nc/a/<numéro>` (foncti
   est alors comptée dans la bonne ligne de « D'où viennent les visiteurs ».
 
 Le bouton « Partager » de chaque fiche copie ce lien (ou ouvre le partage du téléphone).
+
+## Visite 3D (Gaussian splatting)
+
+- Le vendeur filme son logement avec une application gratuite (Polycam, Scaniverse, Luma AI), exporte en
+  « Gaussian splat » (.ply, .splat ou .ksplat, 50 Mo maximum) et l'importe depuis **Mes annonces › Visite 3D**.
+  Il peut aussi coller le lien d'intégration d'un service reconnu (Polycam, Luma, Scaniverse, Kiri, Matterport,
+  Sketchfab, SuperSplat).
+- Les fichiers sont stockés dans Supabase Storage (dossier `visites3d`, lecture publique, chaque compte n'écrit
+  que dans son dossier) : créé par `supabase/schema.sql`. L'offre gratuite de Supabase limite chaque fichier à
+  50 Mo et le stockage total à 1 Go (environ 20 à 40 visites) : passer à l'offre payante au-delà.
+- Sur la fiche : bouton « Lancer la visite 3D » (rien n'est chargé avant), plein écran, promenade automatique,
+  bouton « Retourner » si la scène apparaît à l'envers. Visionneuse : `visite3d.html` (bibliothèque
+  @mkkellogg/gaussian-splats-3d 0.4.7 et three 0.172.0, chargées depuis jsDelivr).
+- Idée de monétisation : option payante « Visite 3D », ou incluse dans l'abonnement Agence+.

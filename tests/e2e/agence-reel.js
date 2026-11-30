@@ -59,6 +59,8 @@ const FICTIF = /Bernard Laurent|Marie Lecomte|Famille Roux|Isabelle Fontaine|Tho
   const a1b = await user('agence1@test.nc');
   await a1b.evaluate(() => setProfile('agt', null)); await wait(400);
   ok('mandat retrouvé à la reconnexion (autre navigateur)', /Vrai Vendeur/.test(await txt(a1b, 'mandats')));
+  await wait(4000);
+  ok('reconnexion : les données arrivées de la base ne sont jamais écrasées', sql(`select count(*) from public.records where collection = 'agt_mandat' and owner_id = '${A1}'`) === '1');
   // 4. Plus de faux envois : mandat → document à imprimer, SMS → message préparé
   dialogs.length = 0;
   const [pop] = await Promise.all([a1b.waitForEvent('popup'), a1b.evaluate(() => signerMandat(MANDATS[0].id))]);

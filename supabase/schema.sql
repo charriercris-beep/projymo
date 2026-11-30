@@ -744,3 +744,26 @@ grant execute on function public.admin_moi(), public.admin_pros(), public.admin_
 -- select public.activer_abonnement(<id>, 1);   -- 1 mois payé (12 pour une année)
 -- Interrupteur côté base (doit correspondre à js/tarifs.js) :
 -- update public.parametres set valeur = 'payant' where cle = 'mode_tarifs';   -- off | lancement | payant
+
+-- ============================================================================
+-- Visites 3D : fichiers .ply / .splat / .ksplat (50 Mo maximum) dans le stockage Supabase.
+-- Lecture publique (comme les photos des annonces) ; chaque vendeur n'écrit que dans son propre dossier
+-- (<identifiant du compte>/…). Ignoré si le stockage Supabase n'existe pas (base de test).
+-- ============================================================================
+do $$
+begin
+  if exists (select 1 from information_schema.tables where table_schema = 'storage' and table_name = 'buckets') then
+    insert into storage.buckets (id, name, public, file_size_limit)
+      values ('visites3d', 'visites3d', true, 52428800)
+      on conflict (id) do update set public = true, file_size_limit = 52428800;
+    execute 'drop policy if exists v3d_ecrire on storage.objects';
+    execute 'drop policy if exists v3d_modifier on storage.objects';
+    execute 'drop policy if exists v3d_supprimer on storage.objects';
+    execute $p$create policy v3d_ecrire on storage.objects for insert to authenticated
+      with check (bucket_id = 'visites3d' and (storage.foldername(name))[1] = auth.uid()::text)$p$;
+    execute $p$create policy v3d_modifier on storage.objects for update to authenticated
+      using (bucket_id = 'visites3d' and (storage.foldername(name))[1] = auth.uid()::text)$p$;
+    execute $p$create policy v3d_supprimer on storage.objects for delete to authenticated
+      using (bucket_id = 'visites3d' and (storage.foldername(name))[1] = auth.uid()::text)$p$;
+  end if;
+end $$;

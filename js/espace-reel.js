@@ -40,22 +40,28 @@
   const DEMO = {}; JEUX.forEach(j => { DEMO[j.k] = JSON.parse(JSON.stringify(j.get())); });
   let mode = null; // 'reel' | 'demo'
 
+  // Dernier contenu connu de chaque liste dans le stockage du navigateur : permet de distinguer une
+  // modification faite à l'écran (à enregistrer) d'une mise à jour arrivée de la base (à afficher).
+  const connu = {};
   function charger() {
     const m = reel() ? 'reel' : 'demo';
-    JEUX.forEach(j => j.set(m === 'reel' ? lire(j.k) : JSON.parse(JSON.stringify(DEMO[j.k]))));
+    JEUX.forEach(j => { j.set(m === 'reel' ? lire(j.k) : JSON.parse(JSON.stringify(DEMO[j.k]))); connu[j.k] = localStorage.getItem(j.k); });
     mode = m;
   }
-  // Identifiants uniques (la base les partage entre comptes) ; enregistrement quand une liste change
+  function redessiner(j) { const p = document.querySelector('.panel.active'); if (p && j.panels.includes(p.id.replace('panel-', '')) && typeof window[j.build] === 'function') window[j.build](); }
+  // Identifiants uniques (la base les partage entre comptes) ; enregistrement quand une liste change à l'écran
   let seq = 0;
   function enregistrer() {
     if (!reel() || mode !== 'reel') return;
     JEUX.forEach(j => {
+      const stocke = localStorage.getItem(j.k);
+      if (stocke !== connu[j.k]) { j.set(lire(j.k)); connu[j.k] = stocke; redessiner(j); return; } // arrivée de la base : jamais écrasée
       const v = j.get(); if (!Array.isArray(v)) return;
       let renum = false;
       v.forEach(x => { if (x && (typeof x.id !== 'number' || x.id < 1e12)) { x.id = Date.now() * 100 + (seq++ % 100); renum = true; } });
       const s = JSON.stringify(v);
-      if (s !== localStorage.getItem(j.k)) { ecrire(j.k, v); if (window.IMMO_SYNC) IMMO_SYNC.saved(j.k, v); }
-      if (renum) { const p = document.querySelector('.panel.active'); if (p && j.panels.includes(p.id.replace('panel-', '')) && typeof window[j.build] === 'function') window[j.build](); }
+      if (s !== (stocke || '[]')) { ecrire(j.k, v); connu[j.k] = localStorage.getItem(j.k); if (window.IMMO_SYNC) IMMO_SYNC.saved(j.k, v); }
+      if (renum) redessiner(j);
     });
   }
   setInterval(enregistrer, 1500);
