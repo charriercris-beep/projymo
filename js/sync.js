@@ -214,12 +214,17 @@
       d.reponses = reps.map(x => Object.assign({}, x, { statut: d.acceptedKey ? (d.acceptedKey === x.proKey ? 'accepte' : 'envoye') : x.statut }));
     });
   }
-  let pulling = false;
+  // Une seule synchronisation à la fois : une demande pendant qu'une autre tourne attend sa fin, puis relance
+  // une lecture fraîche (elle ne revient plus « à vide »). Les collections sont lues en parallèle.
+  let enCours = null, encore = false;
   async function pullAll() {
-    if (!uid || pulling) return; pulling = true;
-    let any = false;
-    try { for (const k of Object.keys(COLLS)) { if (await pull(k)) any = true; } } finally { pulling = false; }
-    if (any) refreshView();
+    if (!uid) return;
+    if (enCours) { encore = true; await enCours; if (encore) { encore = false; return pullAll(); } return; }
+    enCours = (async () => {
+      const r = await Promise.all(Object.keys(COLLS).map(k => pull(k).catch(() => false)));
+      if (r.some(Boolean)) refreshView();
+    })();
+    try { await enCours; } finally { enCours = null; }
   }
   // Redessine la vue courante si l'utilisateur n'est pas en train de saisir un formulaire de détail
   function refreshView() {
