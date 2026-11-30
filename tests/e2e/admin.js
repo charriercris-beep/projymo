@@ -70,7 +70,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok('commandes : option et abonnement listés', (await a.locator('[data-pay]').count()) === 2);
   await a.selectOption('select[data-mois]', '3');
   await a.click('[data-pay^="abonnement"]'); await wait(700);
-  ok('abonnement payé → actif 3 mois', sql(`select statut || ':' || (date_part('month', age(fin, debut)))::int from public.abonnements where owner_id = '${U['artisan2@test.nc'].id}'`) === 'actif:3');
+  ok('abonnement payé → actif 3 mois', sql(`select statut || ':' || (fin::date = (debut + interval '3 months')::date) from public.abonnements where owner_id = '${U['artisan2@test.nc'].id}'`) === 'actif:true');
   await a.click('[data-pay^="option"]'); await wait(700);
   ok('option payée → active 30 jours', sql(`select statut || ':' || (fin - debut) from public.options_annonce where annonce_id = 7001`) === 'active:30 days');
   ok('plus aucune commande en attente', /Aucune commande en attente/.test(await a.textContent('#sec')));

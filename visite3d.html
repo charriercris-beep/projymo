@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Visite 3D · Immo360 NC</title>
+<!-- Visionneuse de visite 3D (Gaussian splatting) : fichiers .ply, .splat, .ksplat
+     Paramètres : src (adresse du fichier), fmt (ply | splat | ksplat), up (1 ou -1 : sens de la scène).
+     Fichiers acceptés : stockage Immo360 (Supabase) ou fichier local en aperçu (blob du même site). -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js"}}</script>
+<style>
+:root{--g:#0A7A84;--o:#0B3954}
+html,body{margin:0;height:100%;background:#0F2A38;color:#fff;font:15px/1.4 'Source Sans 3',system-ui,sans-serif;overflow:hidden}
+#scene{position:absolute;inset:0}
+.bar{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;z-index:5;pointer-events:none}
+.bar>*{pointer-events:auto}
+.bar b{background:rgba(11,57,84,.75);padding:6px 12px;border-radius:99px;font-weight:600;max-width:50%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp{flex:1}
+button{font:inherit;font-weight:600;border:0;border-radius:99px;padding:8px 14px;background:rgba(255,255,255,.92);color:var(--o);cursor:pointer}
+button.on{background:var(--g);color:#fff}
+.aide{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(11,57,84,.75);padding:6px 14px;border-radius:99px;font-size:13.5px;z-index:5;white-space:nowrap;transition:opacity .6s}
+.msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:6;background:#0F2A38}
+.msg.on{display:flex}
+@media(max-width:700px){.aide{white-space:normal;width:86%;text-align:center;font-size:12.5px}.bar{gap:6px}.bar b{max-width:100%;font-size:13.5px}button{padding:6px 11px;font-size:13.5px}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div class="bar"><b id="titre">Visite 3D</b><span class="sp"></span>
+  <button type="button" id="tour" aria-pressed="false">Promenade automatique</button>
+  <button type="button" id="flip" title="Si la scène apparaît à l'envers">Retourner</button>
+  <button type="button" id="full">Plein écran</button></div>
+<div class="aide" id="aide">Glissez pour tourner · molette ou pincement pour avancer · clic droit (deux doigts) pour vous déplacer</div>
+<div class="msg" id="msg"></div>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const src = q.get('src') || '', fmt = (q.get('fmt') || '').toLowerCase(), up = q.get('up') === '-1' ? -1 : 1;
+const $ = id => document.getElementById(id);
+const erreur = t => { const m = $('msg'); m.textContent = t; m.classList.add('on'); };
+$('titre').textContent = (q.get('titre') || 'Visite 3D').slice(0, 120);
+let ok = false;
+try { const u = new URL(src, location.href); ok = (u.protocol === 'blob:' && src.startsWith('blob:' + location.origin)) || (u.protocol === 'https:' && /(^|\.)supabase\.co$/.test(u.hostname)) || u.origin === location.origin; } catch (_) { ok = false; }
+if (!ok) erreur('Visite 3D introuvable.');
+else if (!document.createElement('canvas').getContext('webgl2')) erreur('Votre navigateur ne permet pas d\'afficher la visite 3D (WebGL 2 indisponible).');
+else {
+  try {
+    const G = await import('https://cdn.jsdelivr.net/npm/@mkkellogg/gaussian-splats-3d@0.4.7/build/gaussian-splats-3d.module.js');
+    const viewer = new G.Viewer({ rootElement: $('scene'), cameraUp: [0, -up, 0], initialCameraPosition: [0, 0, 4], initialCameraLookAt: [0, 0, 0],
+      sharedMemoryForWorkers: false, gpuAcceleratedSort: false, dynamicScene: false });
+    const F = { ply: G.SceneFormat.Ply, splat: G.SceneFormat.Splat, ksplat: G.SceneFormat.KSplat };
+    await viewer.addSplatScene(src, Object.assign({ showLoadingUI: true, progressiveLoad: true, splatAlphaRemovalThreshold: 5 }, F[fmt] !== undefined ? { format: F[fmt] } : {}));
+    viewer.start();
+    window.__viewer = viewer; document.body.dataset.pret = '1';
+    const c = viewer.controls;
+    $('tour').onclick = () => { if (!c) return; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 0.8; $('tour').classList.toggle('on', c.autoRotate); $('tour').setAttribute('aria-pressed', String(c.autoRotate)); };
+    setTimeout(() => { $('aide').style.opacity = '0'; }, 6000);
+  } catch (e) { erreur('La visite 3D n\'a pas pu être chargée. Vérifiez le fichier (.ply, .splat ou .ksplat).'); console.error(e); }
+}
+$('flip').onclick = () => { q.set('up', up === 1 ? '-1' : '1'); location.search = q.toString(); };
+$('full').onclick = () => { const d = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : (d.requestFullscreen ? d.requestFullscreen() : Promise.reject())).catch(() => {}); };
+</script>
+</body>
+</html>

@@ -698,6 +698,19 @@ input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;ba
   #panel-notaire .artisan-tab{flex:1 1 auto}
   #panel-notaire :has(> #not-tab-dossiers){flex-wrap:wrap;overflow:visible}
 }
+/* Visite 3D (js/visite3d.js, visite3d.html) */
+.v3d-box{margin:0 0 16px}
+.v3d-go{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:14px;padding:14px 16px;cursor:pointer;color:#fff;font:inherit;background:linear-gradient(110deg,#0B3954,#0A7A84 55%,#35C3BC);box-shadow:0 8px 24px rgba(10,122,132,.25)}
+.v3d-go:hover{filter:brightness(1.06)}.v3d-go b{display:block;font-size:17px}.v3d-go small{color:rgba(255,255,255,.88);font-size:14px}
+.v3d-ic{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.18);font-weight:800;letter-spacing:.02em;flex:none;color:#fff}
+.v3d-btn{margin-left:auto;background:#fff;color:var(--ocean);border-radius:99px;padding:7px 14px;font-weight:700;font-size:14px;white-space:nowrap}
+.v3d-fr{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#0F2A38;margin:8px 0}.v3d-fr iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.v3d-acts{display:flex;gap:8px;flex-wrap:wrap}.v3d-acts a{text-decoration:none}
+.pc-3d{position:absolute;left:10px;bottom:10px;z-index:2;background:linear-gradient(110deg,#0B3954,#0A7A84);color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px}
+.v3d-in{max-width:620px}.v3d-in .ctc-h .v3d-ic{width:48px;height:48px}
+.v3d-how{margin:0 0 12px;padding-left:20px;font-size:14.5px;color:var(--dark);display:grid;gap:4px}
+.v3d-cur{background:var(--lagoon-pale);border:1px solid #BFE3DF;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+@media(max-width:560px){.v3d-btn{display:none}}
 /* Espaces réels (js/espace-reel.js) */
 .immo-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ocean);color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;max-width:min(560px,calc(100% - 32px));box-shadow:0 10px 30px rgba(7,25,35,.3);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:4000}.immo-toast.on{opacity:1;transform:translate(-50%,0)}
 .demo-band{background:#FFF7E6;border:1px solid #F2D49B;color:#5C3D00;border-radius:12px;padding:10px 14px;margin:0 0 14px;font-size:14.5px}.demo-band .lp-link{color:var(--gold-dark);font-weight:700;padding:0}
@@ -9829,6 +9842,7 @@ go('dashboard');
 <script src="js/estimation.js"></script>
 <script src="js/valorisation.js"></script>
 <script src="js/visite.js"></script>
+<script src="js/visite3d.js"></script>
 <script src="js/annonces.js"></script>
 <script src="js/depot.js"></script>
 <script src="js/depot-live.js"></script>
