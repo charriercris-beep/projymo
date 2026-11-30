@@ -41,12 +41,13 @@
       // marque de l'agence (nom + logo) apposée à la publication
       // visite 3D (fichier du stockage Immo360 ou lien d'un service reconnu, vérifiés par js/visite3d.js)
       visite3d: window.IMMO_V3D ? IMMO_V3D.nettoyer(d.visite3d) : null,
+      film: window.IMMO_FILM ? IMMO_FILM.nettoyer(d.film) : null,
       agence: d.agence && typeof d.agence === 'object' ? { nom: txt(d.agence.nom, 80), logo: IMG.test(d.agence.logo || '') && d.agence.logo.length < 120000 ? d.agence.logo : null } : null
     };
   }
   // Forme attendue par les gabarits existants (BIENS_DATA)
   const toBien = a => ({ id: a.id, titre: a.titre, type: a.type, surface: a.surface, pieces: a.pieces, chambres: a.chambres, prix: a.prix, statut: a.statut, dpe: a.dpe,
-    ville: a.ville, quartier: a.quartier, desc: a.desc, description: a.desc, features: a.features, photos: ['🏠'], photoUrl: a.thumb, date: a.date, agent: a.agent, tel: a.tel, ref: a.ref, agence: a.agence && (a.agence.nom || a.agence.logo) ? a.agence : null, visite3d: a.visite3d || null, _ann: true });
+    ville: a.ville, quartier: a.quartier, desc: a.desc, description: a.desc, features: a.features, photos: ['🏠'], photoUrl: a.thumb, date: a.date, agent: a.agent, tel: a.tel, ref: a.ref, agence: a.agence && (a.agence.nom || a.agence.logo) ? a.agence : null, visite3d: a.visite3d || null, film: a.film || null, _ann: true });
 
   /* ---------- Images ---------- */
   function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
@@ -86,6 +87,11 @@
   async function majVisite3d(id, v) {
     const list = mine(), a = list.find(x => String(x.id) === String(id)); if (!a) return;
     if (v) a.visite3d = v; else delete a.visite3d;
+    saveMine(list); await refreshPublic();
+  }
+  async function majFilm(id, f) {
+    const list = mine(), a = list.find(x => String(x.id) === String(id)); if (!a) return;
+    if (f) a.film = f; else delete a.film;
     saveMine(list); await refreshPublic();
   }
   async function remove(id) {
@@ -176,5 +182,5 @@
   window.addEventListener('load', () => { setTimeout(refreshPublic, 1500); setInterval(refreshPublic, 120000); });
   window.addEventListener('immo360:purge', () => { setTimeout(refreshPublic, 0); });
   window.IMMO_PANELS = Object.assign(window.IMMO_PANELS || {}, { 'mes-annonces': buildMes });
-  window.IMMO_ANN = { publish, setPublie, majVisite3d, remove, refreshPublic, attach, mine, sanitize, photosFor };
+  window.IMMO_ANN = { publish, setPublie, majVisite3d, majFilm, remove, refreshPublic, attach, mine, sanitize, photosFor };
 })();
