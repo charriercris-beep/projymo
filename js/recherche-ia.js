@@ -193,9 +193,38 @@
     const ex = e.target.closest && e.target.closest('[data-rq]');
     if (ex) { const i = $('lp-ai-q'); if (i) i.value = ex.dataset.rq; rechercher(ex.dataset.rq); }
   });
+  /* ---------- Exemples qui s'écrivent tout seuls (comme une personne qui tape) ---------- */
+  const EXEMPLES = ['F3 vue lagon à Nouméa, moins de 40 M', 'Maison avec jardin à Dumbéa pour une famille', 'Villa avec piscine au Mont-Dore', 'Studio meublé pour investir, moins de 15 M',
+    'Appartement 2 chambres près de la plage', 'Terrain constructible à Païta', 'Maison de plain-pied à Koné', 'Duplex avec terrasse à la Baie des Citrons'];
+  function machine(inp) {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let i = 0, n = 0, sens = 1, pause = 0;
+    setInterval(() => {
+      if (document.activeElement === inp || inp.value) return; // on n'écrit pas par-dessus la personne
+      if (pause > 0) { pause--; return; }
+      const t = EXEMPLES[i]; n += sens;
+      if (n >= t.length) { sens = -1; pause = 28; } else if (n <= 0) { sens = 1; i = (i + 1) % EXEMPLES.length; pause = 4; }
+      inp.placeholder = t.slice(0, Math.max(0, n)) + (sens > 0 ? '|' : '');
+    }, 55);
+  }
+  /* ---------- Recherche à la voix (micro) ---------- */
+  function micro(inp, btn) {
+    const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R || !btn) return;
+    btn.hidden = false; let rec = null;
+    btn.onclick = () => {
+      if (rec) { rec.stop(); return; }
+      rec = new R(); rec.lang = 'fr-FR'; rec.interimResults = true; rec.maxAlternatives = 1;
+      btn.classList.add('on'); btn.setAttribute('aria-label', 'Arrêter la dictée'); inp.value = ''; inp.placeholder = 'Parlez, je vous écoute…';
+      rec.onresult = e => { inp.value = [...e.results].map(r => r[0].transcript).join(' '); };
+      rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { inp.placeholder = 'Micro non autorisé : écrivez votre recherche'; } };
+      rec.onend = () => { btn.classList.remove('on'); btn.setAttribute('aria-label', 'Dicter ma recherche'); const t = inp.value.trim(); rec = null; if (t.length >= 3) rechercher(t); };
+      try { rec.start(); } catch (_) { rec = null; btn.classList.remove('on'); }
+    };
+  }
   function init() {
     const f = $('lp-ai'); if (!f || f.dataset.ok) return; f.dataset.ok = '1';
     f.addEventListener('submit', e => { e.preventDefault(); rechercher($('lp-ai-q').value); });
+    machine($('lp-ai-q')); micro($('lp-ai-q'), $('lp-mic'));
     // Les filtres classiques reprennent la main : la recherche en phrase s'efface
     ['ld-zone-simple', 'ld-type-simple', 'ld-budget-simple'].forEach(id => $(id) && $(id).addEventListener('change', () => { if (courant) { courant = null; const h = $('rq-head'); if (h) h.hidden = true; const t = $('section-annonces')?.querySelector('h2'); if (t) t.textContent = 'Annonces récentes'; } }));
     setTimeout(verifierAlertes, 2500); setTimeout(verifierAlertes, 7000); // après chargement des annonces publiées
