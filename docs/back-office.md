@@ -101,3 +101,13 @@ Le bouton « Partager » de chaque fiche copie ce lien (ou ouvre le partage du t
 - **12 musiques d'ambiance** (`js/musique.js`) composées par le site en direct (Web Audio) : libres de droits,
   aucun fichier à héberger. Piano lumineux, Lagon tropical, Lounge chic, Douceur acoustique, Brise du soir,
   Moderne et dynamique, Élégance, Zen, Familial et joyeux, Luxe nocturne, Matin ensoleillé, Cinématique.
+
+## Ameublement virtuel (« Meubler (IA) » au dépôt)
+
+- Sur chaque photo du dépôt : choix du style (Moderne, Scandinave, Tropical chic, Bord de mer, Familial, Prestige)
+  et de la pièce, comparaison avant / après, ajout aux photos de l'annonce juste après l'originale.
+- Mention incrustée dans l'image : « Aperçu meublé par IA — non contractuel ».
+- Service : modèle Flux Kontext Pro chez Replicate (`api/meubler.js`), environ 0,05 $ par image.
+  **À activer** : créer un compte sur replicate.com, générer un jeton d'API, l'ajouter dans Vercel
+  (Settings › Environment Variables) sous le nom `REPLICATE_API_TOKEN`, puis redéployer.
+- Réservé aux comptes connectés (session vérifiée côté serveur), 20 images par jour et par compte.
