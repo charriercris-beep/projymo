@@ -888,6 +888,14 @@ input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;ba
 .rq-why{display:flex;flex-wrap:wrap;gap:4px;font-size:12.5px;align-items:center}
 .rq-why span{border-radius:99px;padding:1px 8px}.rq-why .y{background:#E6F4EA;color:#1E6B3A}.rq-why .p{background:#FFF1D6;color:#7A4B00}.rq-why .n{background:var(--warm);color:var(--mid)}
 .rq-pct{font-size:13px;color:var(--ocean);margin-right:2px}
+.lp-ai-q{display:block;margin:12px 14px 0;font-weight:700;font-size:16px;color:var(--ocean)}
+.lp-mic{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line-strong);background:#fff;cursor:pointer;color:var(--ocean)}
+.lp-mic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.lp-mic:hover{border-color:var(--gold);color:var(--gold-dark)}
+.lp-mic.on{background:var(--red);border-color:var(--red);color:#fff;animation:micPulse 1.3s infinite}
+@keyframes micPulse{0%{box-shadow:0 0 0 0 rgba(180,68,44,.45)}100%{box-shadow:0 0 0 14px rgba(180,68,44,0)}}
+.lp-crit>summary{cursor:pointer;list-style:none}.lp-crit>summary::-webkit-details-marker{display:none}.lp-crit>summary .fl{display:inline-block;transition:transform .2s}.lp-crit[open]>summary .fl{transform:rotate(180deg)}
+.lp-crit:not([open]){padding-bottom:10px}
+@media(prefers-reduced-motion:reduce){.lp-mic.on{animation:none}}
 .lp-btn.sm{padding:8px 14px;font-size:14px}
 .rq-alertes{display:grid;gap:8px;margin:0 0 14px}
 .rq-al{display:flex;gap:10px;align-items:center;background:#FFF7E6;border:1px solid #F2D49B;border-radius:12px;padding:10px 14px}.rq-al .i{color:#B7791F;flex:none}.rq-al span{flex:1}
@@ -986,13 +994,15 @@ input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;ba
         <button type="button" class="lp-stab" role="tab" aria-selected="false" onclick="loginAs('sell');setTimeout(function(){go('depot')},60)">Vendre</button>
         <button type="button" class="lp-stab" role="tab" aria-selected="false" onclick="loginAs('sell');setTimeout(function(){go('valorisation')},60)">Estimer</button>
       </div>
+      <label class="lp-ai-q" for="lp-ai-q">Que recherchez-vous en quelques mots ?</label>
       <form class="lp-ai" id="lp-ai" role="search" aria-label="Recherche en langage naturel">
         <svg class="i" aria-hidden="true"><use href="#i-sparkle"/></svg>
-        <input type="search" id="lp-ai-q" maxlength="300" autocomplete="off" placeholder="Décrivez ce que vous cherchez, ex. : F3 vue lagon à Nouméa, moins de 40 M, avec parking" aria-label="Décrivez ce que vous cherchez">
+        <input type="search" id="lp-ai-q" maxlength="300" autocomplete="off" placeholder="F3 vue lagon à Nouméa, moins de 40 M">
+        <button type="button" class="lp-mic" id="lp-mic" aria-label="Dicter ma recherche" title="Dicter ma recherche" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
         <button type="submit" class="lp-btn pri">Chercher</button>
       </form>
       <div class="lp-ai-ex"><span>Essayez :</span><button type="button" data-rq="Maison avec jardin à Dumbéa pour une famille, max 60 M">Maison avec jardin à Dumbéa</button><button type="button" data-rq="Appartement vue mer avec terrasse à Nouméa sud">Vue mer à Nouméa sud</button><button type="button" data-rq="Studio meublé pour investir, moins de 15 M">Studio pour investir</button></div>
-      <p class="lp-ai-or">ou par critères</p>
+      <details class="lp-crit"><summary class="lp-ai-or">ou chercher par critères <span class="fl" aria-hidden="true">▾</span></summary>
       <div class="lp-search">
         <div class="f"><label for="ld-zone-simple">Où ?</label>
           <select id="ld-zone-simple" onchange="buildLandingBiensSimple()">
@@ -1011,6 +1021,7 @@ input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;ba
           </select></div>
         <button type="button" class="lp-btn pri go" onclick="buildLandingBiensSimple();document.getElementById('section-annonces').scrollIntoView({behavior:'smooth'})"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Rechercher</button>
       </div>
+      </details>
     </div>
     <div class="lp-quick" aria-label="Recherches rapides">
       <button type="button" class="lp-chip" onclick="lpQuick('Anse Vata','')">Anse Vata</button>
